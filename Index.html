@@ -1,0 +1,319 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SocialBoost India</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b16;color:white;font-family:Arial}
+header{padding:18px;background:#19172b;display:flex;justify-content:space-between}
+.logo{font-size:20px;color:#a78bfa;font-weight:bold}
+main{padding:16px;max-width:700px;margin:auto}
+.card{background:#19172b;padding:17px;border-radius:13px;margin:14px 0}
+h2{color:#c4b5fd}
+input,select,textarea,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:8px;font-size:15px}
+input,select,textarea{background:#29273c;color:white}
+button{background:#8055e8;color:white;font-weight:bold}
+.hidden{display:none}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{flex:1;min-width:85px}
+.item{background:#29273c;padding:12px;border-radius:9px;margin:10px 0;overflow-wrap:anywhere}
+.small{font-size:13px;color:#aaa}
+.status{color:#4ade80}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">🚀 SocialBoost India</div>
+ <div>India</div>
+</header>
+
+<main>
+
+<div id="auth" class="card">
+ <h2>Welcome</h2>
+ <p class="small">Login or create your account</p>
+ <input id="email" type="email" placeholder="Email address">
+ <input id="password" type="password" placeholder="Password">
+ <button onclick="signup()">Create Account</button>
+ <button onclick="login()">Login</button>
+ <p id="authMsg" class="small"></p>
+</div>
+
+<div id="app" class="hidden">
+
+ <div class="card">
+  <h2>SocialBoost India 🚀</h2>
+  <p id="userEmail" class="small"></p>
+  <button onclick="logout()">Logout</button>
+ </div>
+
+ <nav>
+  <button onclick="showPage('home')">Home</button>
+  <button onclick="showPage('order')">New Order</button>
+  <button onclick="showPage('orders')">My Orders</button>
+  <button id="adminButton" class="hidden" onclick="showPage('admin')">Admin Panel</button>
+ </nav>
+
+ <section id="home">
+  <div class="card">
+   <h2>Grow Your Social Media 🚀</h2>
+   <div class="item">📸 Instagram Promotion</div>
+   <div class="item">▶️ YouTube Promotion</div>
+   <div class="item">📘 Facebook Promotion</div>
+   <div class="item">👻 Snapchat Promotion</div>
+   <div class="item">✈️ Telegram Promotion</div>
+   <p class="small">Genuine advertising and creator promotion only.</p>
+  </div>
+ </section>
+
+ <section id="order" class="hidden">
+  <div class="card">
+   <h2>New Order</h2>
+   <select id="platform">
+    <option>Instagram</option>
+    <option>YouTube</option>
+    <option>Facebook</option>
+    <option>Snapchat</option>
+    <option>Telegram</option>
+   </select>
+   <select id="service">
+    <option>Genuine Audience Promotion</option>
+    <option>Creator Promotion Campaign</option>
+    <option>Video Advertising Campaign</option>
+    <option>Business Page Promotion</option>
+   </select>
+   <input id="link" placeholder="Profile or video link">
+   <textarea id="details" placeholder="Campaign details"></textarea>
+   <button id="orderBtn" onclick="placeOrder()">Submit Order</button>
+   <p id="orderMsg" class="small"></p>
+  </div>
+ </section>
+
+ <section id="orders" class="hidden">
+  <div class="card">
+   <h2>My Orders</h2>
+   <button onclick="loadOrders()">Refresh</button>
+   <div id="orderList"></div>
+  </div>
+ </section>
+
+ <section id="admin" class="hidden">
+  <div class="card">
+   <h2>🔐 Admin Dashboard</h2>
+   <p class="small">All customer orders</p>
+   <button onclick="loadAdminOrders()">Refresh All Orders</button>
+   <div id="adminList">Loading...</div>
+  </div>
+ </section>
+
+</div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyBpJpoSfsM4f_dc9KH_t6fpznziWO7i9Do",
+ authDomain: "socialboost-india.firebaseapp.com",
+ projectId: "socialboost-india",
+ storageBucket: "socialboost-india.firebasestorage.app",
+ messagingSenderId: "541585739599",
+ appId: "1:541585739599:web:7e8c7b2fe9a52c1d34ff3a"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth=firebase.auth();
+const db=firebase.firestore();
+
+const ADMIN_UID="mIRfX4SMcldKmS5km099nGmH5iO2";
+
+function msg(id,text){
+ document.getElementById(id).textContent=text;
+}
+
+async function signup(){
+ try{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  if(password.length<6) throw new Error("Password must be at least 6 characters");
+  await auth.createUserWithEmailAndPassword(email,password);
+ }catch(e){msg("authMsg",e.message);}
+}
+
+async function login(){
+ try{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  await auth.signInWithEmailAndPassword(email,password);
+ }catch(e){msg("authMsg",e.message);}
+}
+
+async function logout(){
+ await auth.signOut();
+}
+
+auth.onAuthStateChanged(async user=>{
+ const authBox=document.getElementById("auth");
+ const app=document.getElementById("app");
+
+ if(user){
+  authBox.classList.add("hidden");
+  app.classList.remove("hidden");
+  document.getElementById("userEmail").textContent=user.email;
+
+  const admin=user.uid===ADMIN_UID;
+  document.getElementById("adminButton").classList.toggle("hidden",!admin);
+
+  try{
+   await db.collection("users").doc(user.uid).set({
+    email:user.email,
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+   },{merge:true});
+  }catch(e){console.error(e);}
+ }else{
+  authBox.classList.remove("hidden");
+  app.classList.add("hidden");
+  document.getElementById("adminButton").classList.add("hidden");
+ }
+});
+
+function showPage(page){
+ ["home","order","orders","admin"].forEach(id=>{
+  document.getElementById(id).classList.toggle("hidden",id!==page);
+ });
+ if(page==="orders")loadOrders();
+ if(page==="admin")loadAdminOrders();
+}
+
+async function placeOrder(){
+ const user=auth.currentUser;
+ if(!user)return;
+
+ const link=document.getElementById("link").value.trim();
+ if(!link){msg("orderMsg","Please enter a link");return;}
+
+ const btn=document.getElementById("orderBtn");
+ btn.disabled=true;
+
+ try{
+  await db.collection("orders").add({
+   userId:user.uid,
+   platform:document.getElementById("platform").value,
+   service:document.getElementById("service").value,
+   link:link,
+   details:document.getElementById("details").value.trim(),
+   status:"Pending",
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+
+  msg("orderMsg","Order submitted successfully!");
+  document.getElementById("link").value="";
+  document.getElementById("details").value="";
+ }catch(e){msg("orderMsg","Error: "+e.message);}
+ finally{btn.disabled=false;}
+}
+
+function addOrderCard(container,d,admin,id){
+ const item=document.createElement("div");
+ item.className="item";
+
+ const title=document.createElement("b");
+ title.textContent=d.platform+" - "+d.service;
+ item.appendChild(title);
+
+ const link=document.createElement("p");
+ link.textContent="Link: "+d.link;
+ item.appendChild(link);
+
+ const status=document.createElement("p");
+ status.textContent="Status: "+d.status;
+ status.className="status";
+ item.appendChild(status);
+
+ if(d.details){
+  const details=document.createElement("p");
+  details.textContent="Details: "+d.details;
+  item.appendChild(details);
+ }
+
+ if(admin){
+  const uid=document.createElement("p");
+  uid.className="small";
+  uid.textContent="Customer UID: "+d.userId;
+  item.appendChild(uid);
+
+  const select=document.createElement("select");
+  ["Pending","Processing","Completed","Cancelled"].forEach(s=>{
+   const option=document.createElement("option");
+   option.value=s;
+   option.textContent=s;
+   select.appendChild(option);
+  });
+  select.value=d.status||"Pending";
+  item.appendChild(select);
+
+  const update=document.createElement("button");
+  update.textContent="Update Status";
+  update.onclick=async()=>{
+   update.disabled=true;
+   try{
+    await db.collection("orders").doc(id).update({
+     status:select.value
+    });
+    status.textContent="Status: "+select.value;
+    alert("Order status updated!");
+   }catch(e){alert("Error: "+e.message);}
+   finally{update.disabled=false;}
+  };
+  item.appendChild(update);
+ }
+
+ container.appendChild(item);
+}
+
+async function loadOrders(){
+ const user=auth.currentUser;
+ if(!user)return;
+ const list=document.getElementById("orderList");
+ list.textContent="Loading...";
+ try{
+  const result=await db.collection("orders")
+   .where("userId","==",user.uid).get();
+
+  list.innerHTML="";
+  if(result.empty){list.textContent="No orders yet.";return;}
+  result.forEach(doc=>addOrderCard(list,doc.data(),false,doc.id));
+ }catch(e){list.textContent="Error: "+e.message;}
+}
+
+async function loadAdminOrders(){
+ const user=auth.currentUser;
+ const list=document.getElementById("adminList");
+
+ if(!user||user.uid!==ADMIN_UID){
+  list.textContent="Access denied";
+  return;
+ }
+
+ list.textContent="Loading all orders...";
+ try{
+  const result=await db.collection("orders").get();
+  list.innerHTML="";
+
+  if(result.empty){list.textContent="No customer orders yet.";return;}
+
+  result.forEach(doc=>{
+   addOrderCard(list,doc.data(),true,doc.id);
+  });
+ }catch(e){list.textContent="Error: "+e.message;}
+}
+</script>
+</body>
+</html>
